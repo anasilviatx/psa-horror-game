@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PSA Horror: The Silent Signal</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; font-family: sans-serif; }
+        #overlay { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); color: red; text-align: center; pointer-events: none; }
+        #phone { position: absolute; bottom: -50px; left: 50%; transform: translateX(-50%); width: 200px; height: 350px; background: #222; border: 5px solid #444; border-radius: 20px; transition: bottom 0.3s; }
+        #phone-screen { background: #00f; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: white; font-size: 12px; padding: 10px; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+    <div id="overlay"><h1>LOOK UP.</h1><p>Hold SPACE to check your phone.</p></div>
+    <div id="phone"><div id="phone-screen">"Are you almost home? 💬"</div></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Setup Scene
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x000000, 0.1);
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // Ground (The Road)
+        const geometry = new THREE.PlaneGeometry(100, 1000);
+        const material = new THREE.MeshPhongMaterial({ color: 0x111111 });
+        const road = new THREE.Mesh(geometry, material);
+        road.rotation.x = -Math.PI / 2;
+        scene.add(road);
+
+        // Lights
+        const ambient = new THREE.AmbientLight(0x404040, 0.5);
+        scene.add(ambient);
+        const streetLight = new THREE.PointLight(0xffffff, 1, 10);
+        scene.add(streetLight);
+
+        // The "Horror" (Car Lights)
+        const carLightGeo = new THREE.SphereGeometry(0.2, 16, 16);
+        const carLightMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+        const light1 = new THREE.Mesh(carLightGeo, carLightMat);
+        const light2 = new THREE.Mesh(carLightGeo, carLightMat);
+        light1.position.set(-1, 0.5, -50);
+        light2.position.set(1, 0.5, -50);
+        scene.add(light1, light2);
+
+        camera.position.y = 1.6;
+        camera.position.z = 5;
+
+        // Mechanics
+        let isLookingAtPhone = false;
+        window.addEventListener('keydown', (e) => { if(e.code === 'Space') isLookingAtPhone = true; });
+        window.addEventListener('keyup', (e) => { if(e.code === 'Space') isLookingAtPhone = false; });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            const phoneUI = document.getElementById('phone');
+            if (isLookingAtPhone) {
+                phoneUI.style.bottom = "0px";
+                light1.position.z += 0.5; // Car speeds up when you don't look
+                light2.position.z += 0.5;
+            } else {
+                phoneUI.style.bottom = "-300px";
+                light1.position.z += 0.05; // Car moves slowly
+                light2.position.z += 0.05;
+            }
+
+            // Jumpscare condition
+            if (light1.position.z > camera.position.z - 1) {
+                document.body.innerHTML = "<h1 style='color:white; text-align:center; margin-top:20%;'>YOU NEVER SAW IT COMING.<br>STAY FOCUSED. STAY ALIVE.</h1>";
+                return;
+            }
+
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>
